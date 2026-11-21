@@ -151,6 +151,12 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
   escribir en una copia, comprobar con el lector del juego, sustituir la hoja y `npm run datos`. A Ángel (2) se le puso
   el rasgo Leñador. Con sus barras el equipo tiene media 7,2 (como un rival de nivel 7): `npm run sim -- nuestro=1` da
   los resultados contra cada rival (gana casi siempre a los de nivel 2–5, parejo con 6–8, pierde con Poseidón).
+  Ese mismo día Julián vio que había puntuado al revés a Juli I (16) y Juli II (13): se intercambiaron en la página y
+  en la hoja.
+- Plantilla (Julián): solo tenemos un portero, Larry. `fusionar.ts` inventa un portero provisional de reserva solo si
+  la hoja no tiene ninguno (el GDD habla de 2 porteros orientativos); con uno real, ninguno más (adiós a MURALLA).
+- La pantalla *Datos del juego* la ven los compañeros: sin pestaña *Avisos* ni pendientes de imágenes (pedido por
+  Julián). Los avisos siguen en `data/INFORME_DATOS.md` y en la salida de `npm run datos`; se los cuento yo.
 - Ritmo pedido por Julián tras probar la F4: transiciones rápidas y pocas pérdidas en ellas; **unas 2 de cada 3
   posesiones deben llegar al ataque en estático** (arco formado, ataque y defensa) con tiempo de posesión, y 1 de cada
   3 puede ser contra o robo. En la transición todos nadan más rápido, se roba menos y los defensores que vuelven

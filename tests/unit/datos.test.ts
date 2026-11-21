@@ -227,19 +227,26 @@ describe('fusión con los datos provisionales', () => {
     expect(new Set(merged.team.jugadores.map((p) => p.dorsal)).size).toBe(13);
   });
 
-  it('con plantilla de sobra solo se añade lo que falta (un segundo portero)', () => {
+  it('con plantilla de sobra y un portero real no se inventa nadie, tampoco un segundo portero', () => {
     const rows = [
       { Dorsal: 1, Mote: 'Larry', Puesto: 'Portero' },
       ...Array.from({ length: 18 }, (_, i) => ({ Dorsal: i + 2, Puesto: ['Boya', 'Extremo', 'Lateral', 'Cierre'][i % 4] as string })),
     ];
     const merged = merge([playersSheet(rows)]);
-    const provisional = merged.team.jugadores.filter((p) => p.origen === 'provisional');
-    expect(merged.team.jugadores).toHaveLength(20);
-    expect(provisional).toHaveLength(1);
-    expect(provisional[0]?.puesto).toBe('portero');
-    // Dorsals 1–19 are taken: the provisional keeper gets the first free one.
-    expect(provisional[0]?.dorsal).toBe(20);
+    expect(merged.team.jugadores).toHaveLength(19);
+    expect(merged.team.jugadores.every((p) => p.origen === 'real')).toBe(true);
+    expect(merged.team.jugadores.filter((p) => p.puesto === 'portero')).toHaveLength(1);
     expect(merged.playersWithoutBars).toHaveLength(19);
+  });
+
+  it('sin ningún portero en la hoja se añaden los provisionales, en dorsales libres', () => {
+    const rows = Array.from({ length: 18 }, (_, i) => ({ Dorsal: i + 1, Puesto: ['Boya', 'Extremo', 'Lateral', 'Cierre'][i % 4] as string }));
+    const merged = merge([playersSheet(rows)]);
+    const provisional = merged.team.jugadores.filter((p) => p.origen === 'provisional');
+    expect(provisional).toHaveLength(2);
+    expect(provisional.every((p) => p.puesto === 'portero')).toBe(true);
+    // Dorsals 1–18 are taken: the provisional keepers get the first free ones.
+    expect(provisional.map((p) => p.dorsal)).toEqual([19, 20]);
   });
 
   it('una fila desactivada desaparece y su hueco vuelve a ser provisional', () => {

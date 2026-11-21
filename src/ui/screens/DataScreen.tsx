@@ -1,4 +1,7 @@
-/** "Datos del juego" (GDD §18.2): what is real, what is provisional and what is still missing. */
+/**
+ * "Datos del juego" (GDD §18.2): what is real and what is provisional. The teammates see it too, so
+ * the conversion warnings stay in INFORME_DATOS.md (Julián asked for the Avisos tab to go).
+ */
 import { useState } from 'preact/hooks';
 import { imageUrl, personPlaceholder } from '../../data/images';
 import { debugParam } from '../../debug/config';
@@ -8,13 +11,12 @@ import { Sticker } from '../components/Sticker';
 import { useApp } from '../context';
 import { go } from '../state';
 
-type Tab = 'resumen' | 'equipo' | 'rivales' | 'arbitros' | 'avisos';
+type Tab = 'resumen' | 'equipo' | 'rivales' | 'arbitros';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'equipo', label: 'Nuestro equipo' },
   { id: 'rivales', label: 'Rivales' },
   { id: 'arbitros', label: 'Árbitros' },
-  { id: 'avisos', label: 'Avisos' },
 ];
 
 const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
@@ -52,7 +54,6 @@ export function DataScreen() {
   const requested = debugParam('pestana');
   const [tab, setTab] = useState<Tab>(TABS.find((item) => item.id === requested)?.id ?? 'resumen');
   const status = data.status;
-  const pendingCount = status.avisos.length + status.imagenesFaltantes.length + status.imagenesSobrantes.length;
 
   return (
     <section class="screen panel-screen">
@@ -65,7 +66,6 @@ export function DataScreen() {
           {TABS.map((item) => (
             <button class={`tab${tab === item.id ? ' tab--on' : ''}`} onClick={() => setTab(item.id)}>
               {item.label}
-              {item.id === 'avisos' && pendingCount > 0 && <b>{pendingCount}</b>}
             </button>
           ))}
         </nav>
@@ -95,24 +95,6 @@ export function DataScreen() {
                 <li>
                   <b>{status.barrasVacias}</b> {plural(status.barrasVacias, 'barra', 'barras')} de jugadores sin
                   rellenar (valen 5 mientras tanto).
-                </li>
-              )}
-              {status.imagenesFaltantes.length > 0 && (
-                <li>
-                  <b>{status.imagenesFaltantes.length}</b>{' '}
-                  {plural(status.imagenesFaltantes.length, 'imagen', 'imágenes')} por aportar.
-                </li>
-              )}
-              {status.imagenesSobrantes.length > 0 && (
-                <li>
-                  <b>{status.imagenesSobrantes.length}</b>{' '}
-                  {plural(status.imagenesSobrantes.length, 'imagen', 'imágenes')} en <code>assets/</code> que no{' '}
-                  {plural(status.imagenesSobrantes.length, 'se usa', 'se usan')}.
-                </li>
-              )}
-              {status.avisos.length > 0 && (
-                <li>
-                  <b>{status.avisos.length}</b> {plural(status.avisos.length, 'aviso', 'avisos')} (pestaña Avisos).
                 </li>
               )}
               {status.privacidad.map((note) => (
@@ -179,51 +161,6 @@ export function DataScreen() {
               </li>
             ))}
           </ul>
-        )}
-
-        {tab === 'avisos' && (
-          <div class="notes">
-            <h3>Imágenes que faltan</h3>
-            {status.imagenesFaltantes.length === 0 ? (
-              <p class="hint">Ninguna.</p>
-            ) : (
-              <ul>
-                {status.imagenesFaltantes.map((image) => (
-                  <li>
-                    {image.tipo}: <b>{image.de}</b> → <code>{image.esperado}</code>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h3>Imágenes que no se usan</h3>
-            {status.imagenesSobrantes.length === 0 ? (
-              <p class="hint">Ninguna.</p>
-            ) : (
-              <ul>
-                {status.imagenesSobrantes.map((image) => (
-                  <li>
-                    <code>{image.archivo}</code>: {image.motivo}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h3>Avisos</h3>
-            {status.avisos.length === 0 ? (
-              <p class="hint">Ninguno.</p>
-            ) : (
-              <ul>
-                {status.avisos.map((warning) => (
-                  <li>
-                    <b>
-                      {warning.pestana}
-                      {warning.fila !== undefined ? `, fila ${warning.fila}` : ''}:
-                    </b>{' '}
-                    {warning.mensaje}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         )}
       </div>
     </section>

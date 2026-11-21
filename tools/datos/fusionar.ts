@@ -249,8 +249,10 @@ function mergeTeam(
     }
   }
 
-  // Fill up with provisional players until a full squad is possible.
-  const minKeepers = rules.convocatoria.porteros + 1;
+  // Fill up with provisional players until a full squad is possible. A spare keeper is invented only
+  // while the sheet has no keeper at all: a club with one real keeper keeps just him (Julián).
+  const realKeepers = players.filter((p) => p.puesto === 'portero').length;
+  const minKeepers = rules.convocatoria.porteros + (realKeepers === 0 ? 1 : 0);
   const minField = rules.convocatoria.campo + rules.convocatoria.suplentesMax;
   const usedDorsals = new Set(players.map((p) => p.dorsal));
   const pool = pack.equipo.jugadores.slice();

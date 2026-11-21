@@ -8,14 +8,13 @@ Este archivo lo escribe `npm run datos`. No lo edites: se sobrescribe en cada co
 
 | Dato | Reales | Provisionales |
 |---|---:|---:|
-| Jugadores de nuestro equipo | 19 | 1 |
+| Jugadores de nuestro equipo | 19 | 0 |
 | Equipos rivales | 0 | 10 |
 | Árbitros | 0 | 4 |
 | Frases | 0 | 22 |
 
 ## Lo que queda por rellenar
 
-- Nuestro equipo se completa con 1 jugador(es) provisional(es) para poder hacer una convocatoria entera.
 - Faltan rivales reales: la Copa y los amistosos usan 10 equipos inventados.
 - No hay árbitros en la hoja: se usan los 4 provisionales.
 
