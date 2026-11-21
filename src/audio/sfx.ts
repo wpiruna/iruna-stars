@@ -89,6 +89,16 @@ export class Sfx {
     }
   }
 
+  /** For the intro music: the audio context and the main output (null until audio is unlocked). */
+  get mix(): { context: AudioContext; input: AudioNode } | null {
+    return this.context && this.master ? { context: this.context, input: this.master } : null;
+  }
+
+  /** Also sends everything to `node` (recording the intro with its sound). */
+  tap(node: AudioNode): void {
+    this.master?.connect(node);
+  }
+
   /** In the background the game is silent. */
   setHidden(hidden: boolean): void {
     const ctx = this.context;

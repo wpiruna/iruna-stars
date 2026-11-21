@@ -9,6 +9,8 @@ import type { AttackScenario } from './hud';
 export interface AppActions {
   /** First tap on the title screen: full screen, audio unlock, etc. */
   start(): void;
+  /** Title screen: the 🔊 button turns the intro's music on or off. */
+  toggleIntroMusic(): void;
   /** Reloads into the new version when the service worker has one waiting. */
   applyUpdate(): void;
   install(): void;

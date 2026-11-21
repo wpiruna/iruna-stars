@@ -45,7 +45,7 @@ export default defineConfig(({ mode, command }) => {
             injectRegister: false,
             includeAssets: ['icons/*.png'],
             workbox: {
-              globPatterns: ['**/*.{js,css,html,webp,png,woff2,json}'],
+              globPatterns: ['**/*.{js,css,html,webp,png,woff2,json,mp3}'],
               globIgnores: ['waterpolo.html'],
               cleanupOutdatedCaches: true,
               navigateFallback: 'index.html',

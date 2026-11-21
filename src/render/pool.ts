@@ -186,6 +186,16 @@ export class PoolView {
     this.drawNet(goal);
   }
 
+  /** Sets the bulge directly (the intro draws it as a function of time). */
+  setNetBulge(goal: Goal, u: number, v: number, amount: number): void {
+    const net = this.nets.get(goal);
+    if (!net || (net.amount === amount && net.u === u && net.v === v)) return;
+    net.u = u;
+    net.v = v;
+    net.amount = amount;
+    this.drawNet(goal);
+  }
+
   update(dt: number): void {
     for (const [goal, net] of this.nets) {
       if (net.amount <= 0) continue;

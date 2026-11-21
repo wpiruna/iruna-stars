@@ -28,8 +28,12 @@ Depuración: `F3` o `º`, `?debug=1` en la dirección, o cinco toques sobre la l
 `?pantalla=datos&pestana=equipo` abre una pantalla directamente (`laboratorio`, `penaltis&rival=<id>`,
 `ataque&rival=<id>&escenario=completo|entradas|boya|contra2x1|contra3x2|superioridad|inferioridad`,
 `partido&rival=<id>&arbitro=<id>&minutos=1`, `tanda`, `entrenamiento`, `amistoso`, `ajustes`…); `?carga=16` multiplica
-la escena de la portada. En un partido, la capa de depuración tiene la fila *Árbitro* (excluir rival o nuestro, penalti
+la escena de fondo de los menús. En un partido, la capa de depuración tiene la fila *Árbitro* (excluir rival o nuestro, penalti
 a favor o en contra) y la fila *Energía* (cansar a los nuestros o al rival) para probar sin esperar.
+
+Intro de la portada: `?grabar=1` la congela para grabarla (`window.__intro.seek(t)` dibuja el instante t y
+`__intro.recordAudio(s)` graba su sonido); `tools/navegador/grabar-intro.mjs` y `grabar-intro-audio.mjs` lo hacen
+solos y luego ffmpeg los junta. Mientras graba no tocar `src/` ni correr `npm run datos`: Vite recarga la página.
 
 Al parar servidores de prueba no usar `pkill -f` con un patrón que también aparezca en la misma orden: se mata a sí
 misma. Mejor `kill` con el número de proceso.
@@ -78,7 +82,10 @@ src/app/session.ts     interfaz común de lo que se juega; play.ts (tanda y labo
                        replay.ts (repetición), squad.ts (convocatoria guardada → jugadores, gorro)
                        convierten eventos de la simulación en imagen, sonido, vibración y HUD
 src/audio/sfx.ts       efectos sintetizados con WebAudio y el ambiente (agua y público que reacciona); app/ambience.ts
-                       calcula cuánto nadan para el agua
+                       calcula cuánto nadan para el agua; music.ts la música de la portada (portada.mp3, bucle de 20 s)
+src/render/intro/      intro de la portada: timeline.ts (tiempos, reparto de jugadores, sonidos), art.ts (cromo, logo,
+                       cortinilla), intro.ts (la escena, función pura del tiempo); src/app/intro.ts la monta con los
+                       datos y su sonido; data/portada.json goleadores por turnos y frases de Emilio
 src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Bench.tsx banquillo y Emilio;
               screens/SquadSetup.tsx convocatoria y gorro)  src/app/  src/debug/
 ```
@@ -238,3 +245,12 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
   sin escudo del receptor y con `pase.defensor.portero.factor`; la IA evita esos pases), sale ante un tirador solo y
   cercano (+alcance, `portero.salida`) y saca en largo (su pase usa Salida en vez de Pase). Rasgos: Muro +8 % de alcance,
   Kamikaze sale 1,5 veces más y corta más, Inseguro deja entrar el 5 % de las que para (¡CANTADA!).
+- Portada (aprobada por Julián el 21-11-2026): en vez del agua con gorros, una intro en bucle de 20 s dibujada por el
+  juego (no es un vídeo: pesa ~40 KB de código): logo → sprint → «LOS STARS» con 6 cromos → pases, tiro y ¡GOOOL! con
+  el cromo del goleador → Emilio («¡Al agua!»). Cada vuelta saca a otros 6; los goleadores van por turnos según
+  `data/portada.json` (Julián: Julen, Tainta, Iker; por mote). Botón 🔊 arriba a la derecha (elegido por Julián):
+  música rock arcade hecha con su Gemini («Deep End Sprint», 120 BPM; bucle en `src/audio/portada.mp3`: 2 compases
+  de golpes + frase de 8 que acaba en redoble) y los sonidos del juego (silbato, red, ovación). `MUSIC_OFFSET` (0,62)
+  cuadra el primer golpe con el logo y deja los cromos y el gol en pulsos: si se tocan los tiempos, mantenerlo (hay
+  test). Sin 🔊 no suena nada: el navegador no deja antes de un toque. Si la intro no se puede montar, vuelve la
+  escena antigua.

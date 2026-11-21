@@ -43,6 +43,10 @@ export interface UiState {
   debugInfo: DebugInfo;
   /** The friendly being prepared: rival and referee (null = at random), before the convocatoria. */
   friendly: { rivalId: string; refereeId: string | null } | null;
+  /** The title screen plays the intro behind it (preview: `?pantalla=intro`). */
+  intro: boolean;
+  /** The intro is playing with its music (the 🔊 button). */
+  introMusic: boolean;
 }
 
 export const ui = createStore<UiState>({
@@ -53,6 +57,8 @@ export const ui = createStore<UiState>({
   canInstall: false,
   device: 'keyboard',
   friendly: null,
+  intro: false,
+  introMusic: false,
   debugInfo: {
     fps: 0,
     frameMs: 0,

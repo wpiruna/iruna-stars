@@ -9,6 +9,7 @@ import { Controller } from '../input/controller';
 import { TouchControls } from '../input/touch';
 import { SaveStore } from '../persist/storage';
 import { Backdrop } from '../render/backdrop';
+import type { IntroView } from '../render/intro/intro';
 import { NUMBER_FONT } from '../render/caps';
 import { QualityManager } from '../render/quality';
 import { Stage } from '../render/stage';
@@ -27,6 +28,7 @@ import {
   watchInstallPrompt,
 } from './platform';
 import { AttackSession } from './attack';
+import { createIntro, IntroAudio } from './intro';
 import { MatchSession } from './match';
 import { DEFAULT_LAB_SETTINGS, PlaySession, type PlayRequest } from './play';
 import type { Session } from './session';
@@ -54,6 +56,25 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   const stage = await Stage.create(gameHost, quality);
   const backdrop = new Backdrop(stage.app.renderer);
   stage.root.addChild(backdrop.view);
+  // The intro of the title screen (approved by Julián on 21-11-2026). Should it fail to build, the
+  // title keeps the old scene of caps in the water.
+  let intro: IntroView | null = null;
+  try {
+    intro = await createIntro(stage.app.renderer, data, save);
+  } catch (error) {
+    console.warn('[portada] sin intro:', error);
+  }
+  if (intro) {
+    stage.root.addChild(intro.view);
+    ui.set({ intro: true });
+  }
+  const introAudio = intro ? new IntroAudio(sfx, intro) : null;
+  const introOnScreen = (): boolean => intro !== null && session === null && ui.get().screen === 'title';
+  const stopIntroMusic = (fade: number): void => {
+    if (!introAudio?.on) return;
+    introAudio.stop(fade);
+    ui.set({ introMusic: false });
+  };
 
   // --- Input ------------------------------------------------------------------------------------
   const controller = new Controller();
@@ -130,6 +151,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
 
   stage.onResize((viewport) => {
     backdrop.layout(viewport.width, viewport.height);
+    intro?.layout(viewport.width, viewport.height);
     session?.layout(viewport.width, viewport.height);
     touch.apply(save.settings);
   });
@@ -142,9 +164,21 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   const actions: AppActions = {
     start() {
       sfx.unlock();
+      stopIntroMusic(0.8);
       void enterImmersive();
       void keepAwake(true);
       go('menu');
+    },
+    toggleIntroMusic() {
+      if (!introAudio) return;
+      if (introAudio.on) {
+        stopIntroMusic(0.5);
+        return;
+      }
+      ui.set({ introMusic: true });
+      void introAudio.start().then((ok) => {
+        if (!ok) ui.set({ introMusic: false });
+      });
     },
     applyUpdate() {
       void updateServiceWorker?.(true);
@@ -237,6 +271,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   if (DEBUG_AVAILABLE && debugRequestedByUrl()) ui.set({ debug: true });
   const SCREEN_PARAM = {
     titulo: 'title',
+    intro: 'title',
     menu: 'menu',
     datos: 'data',
     ajustes: 'settings',
@@ -260,6 +295,56 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   else if (requested && requested in SCREEN_PARAM) go(SCREEN_PARAM[requested as keyof typeof SCREEN_PARAM]);
   const requestedLoad = Number(debugParam('carga'));
   if (requestedLoad > 1) actions.setLoad(requestedLoad);
+  const recording = intro !== null && debugParam('grabar') !== null;
+  if (intro && recording) {
+    // Recording the intro frame by frame (tools/navegador): full quality, the time only moves on
+    // request, and the CSS animations (the blinking button) follow the same clock.
+    quality.setChoice('alta');
+    intro.paused = true;
+    ui.set({ device: 'touch' });
+    const recorder = {
+      ready: intro.ready,
+      /** Plays the intro with its sound from the start for `seconds` and records what sounds. */
+      async recordAudio(seconds: number): Promise<{ data: string; lead: number }> {
+        sfx.unlock();
+        const mix = sfx.mix;
+        if (!mix || !introAudio) throw new Error('sin audio');
+        await mix.context.resume();
+        const tap = mix.context.createMediaStreamDestination();
+        introAudio.tap(tap);
+        const chunks: Blob[] = [];
+        const capture = new MediaRecorder(tap.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 192000 });
+        capture.ondataavailable = (event) => chunks.push(event.data);
+        const begin = mix.context.currentTime;
+        capture.start();
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        intro.seek(0);
+        await introAudio.start();
+        const lead = mix.context.currentTime - begin;
+        const timer = setInterval(() => introAudio.update(), 8);
+        await new Promise((resolve) => setTimeout(resolve, (seconds + 0.5) * 1000));
+        clearInterval(timer);
+        introAudio.stop(0.05);
+        const done = new Promise((resolve) => (capture.onstop = resolve));
+        capture.stop();
+        await done;
+        const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return { data: btoa(binary), lead };
+      },
+      seek(seconds: number): void {
+        intro.seek(seconds);
+        intro.render(0, quality.profile);
+        stage.render();
+        for (const animation of document.getAnimations()) {
+          animation.pause();
+          animation.currentTime = seconds * 1000;
+        }
+      },
+    };
+    (window as unknown as { __intro: typeof recorder }).__intro = recorder;
+  }
 
   render(h(App, { context: { data, save, actions } }), uiHost);
 
@@ -273,6 +358,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   // --- Main loop: fixed 60 Hz simulation, interpolated render ---------------------------------
   const loop = new FixedLoop(() => {
     if (session) session.step();
+    else if (introOnScreen()) intro?.step();
     else backdrop.step();
   });
   let last = performance.now();
@@ -280,12 +366,23 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   let fpsWindowStart = last;
 
   const frame = (now: number): void => {
+    if (recording) {
+      // Each recorded frame is drawn on request (seek): the loop stays out of the way.
+      requestAnimationFrame(frame);
+      return;
+    }
     const elapsed = Math.min(now - last, 250);
     last = now;
     quality.sample(elapsed);
     // Slow motion stretches simulated time; the picture keeps its full frame rate.
     const alpha = loop.advance(elapsed * (session?.timeScale ?? 1));
+    const showIntro = introOnScreen();
+    if (intro) intro.view.visible = showIntro;
+    if (showIntro) introAudio?.update();
+    else stopIntroMusic(0.5);
+    if (!session) backdrop.view.visible = !showIntro;
     if (session) session.render(alpha, elapsed / 1000, quality.profile);
+    else if (showIntro) intro?.render(alpha, quality.profile);
     else backdrop.render(alpha, quality.profile);
     stage.render();
 

@@ -14,14 +14,16 @@ import rulesOverrideJson from '../../data/generado/reglas.ajustes.json';
 import rulesJson from '../../data/reglas.json';
 import emilioJson from '../../data/textos/emilio.json';
 import humorJson from '../../data/textos/humor.json';
+import portadaJson from '../../data/portada.json';
 import tuningJson from '../../data/tuning.json';
-import { toClub, toPlayer, toReferee, toRivalTeam, type Club, type Referee, type Team } from './model';
+import { toClub, toIntro, toPlayer, toReferee, toRivalTeam, type Club, type IntroSettings, type Referee, type Team } from './model';
 import {
   ClubSchema,
   CupSchema,
   DataStatusSchema,
   FormationsSchema,
   OurTeamSchema,
+  PortadaSchema,
   RefereeSchema,
   RivalTeamSchema,
   RosterSchema,
@@ -96,6 +98,8 @@ export interface GameData {
   tuning: typeof tuningJson;
   /** Humour and Emilio's lines by type (`victoria`, `derrota`, `gol`, `emilio_previa`…). */
   phrases: Record<string, Phrase[]>;
+  /** The intro of the title screen (data/portada.json). */
+  intro: IntroSettings;
   status: DataStatus;
 }
 
@@ -143,6 +147,7 @@ export function loadGameData(): GameData {
     formations: checked('formaciones.json', FormationsSchema, formationsJson),
     tuning: tuningJson,
     phrases: phrasesOf(humorJson as RawPhrases, emilioJson as RawPhrases),
+    intro: toIntro(checked('portada.json', PortadaSchema, portadaJson)),
     status: checked('estado.json', DataStatusSchema, statusJson),
   };
 }

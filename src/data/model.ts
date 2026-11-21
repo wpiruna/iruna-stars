@@ -7,6 +7,7 @@ import type {
   KeeperStatKey,
   Origin,
   PlayerData,
+  PortadaData,
   RealRivalData,
   RefereeData,
   RivalTeamData,
@@ -284,6 +285,16 @@ export function toReferee(data: RefereeData): Referee {
   };
   if (data.foto) referee.photo = data.foto;
   return referee;
+}
+
+/** The title-screen intro: scorers by nickname, one per pass of the loop, and Emilio's lines. */
+export interface IntroSettings {
+  scorers: string[];
+  emilioLines: string[];
+}
+
+export function toIntro(data: PortadaData): IntroSettings {
+  return { scorers: data.goleadores, emilioLines: data.frasesEmilio };
 }
 
 export function toClub(data: ClubData): Club {

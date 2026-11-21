@@ -190,6 +190,14 @@ export const ClubSchema = z.object({
 });
 export type ClubData = z.infer<typeof ClubSchema>;
 
+/** The intro of the title screen (data/portada.json): who scores in each pass, what Emilio shouts. */
+export const PortadaSchema = z.object({
+  /** Nicknames, in order: one per pass of the loop. Empty = the scorer rotates through the squad. */
+  goleadores: z.array(z.string()).default([]),
+  frasesEmilio: z.array(z.string().min(1)).default([]),
+});
+export type PortadaData = z.infer<typeof PortadaSchema>;
+
 export const CupSchema = z.object({
   nombre: z.string().min(1),
   participantes: z.array(z.string()).length(8),
