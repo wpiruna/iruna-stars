@@ -20,7 +20,7 @@ Este archivo lo escribe `npm run datos`. No lo edites: se sobrescribe en cada co
 
 ## Imágenes que faltan
 
-- Foto de jugador: Nº 19 Echandi → `assets/jugadores/19_….png`
+- Ninguna.
 
 Mientras falten, el juego dibuja una genérica.
 
