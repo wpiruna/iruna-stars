@@ -1,4 +1,5 @@
 /** What the in-game HUD shows. The play session writes it; the HUD components only read. */
+import type { Control, DeviceText, Glyph, LessonId } from '../app/lessons';
 import type { InputDevice } from '../app/platform';
 import type { Position } from '../data/model';
 import { createStore } from './store';
@@ -151,6 +152,28 @@ export interface HudEmilio {
   who?: string;
 }
 
+/** «Aprende a jugar»: the lesson being played, its challenges and what the coach card says. */
+export interface HudTutorial {
+  lesson: LessonId;
+  /** 1-based, of `total`. */
+  number: number;
+  total: number;
+  title: string;
+  steps: { title: string; state: 'done' | 'skipped' | 'now' | 'next' }[];
+  /** The challenge on now; null once the lesson is over. */
+  step: { title: string; text: DeviceText; demo: Glyph[]; progress: number; need: number; unit: string } | null;
+  /** "¡Bien hecho!" between two challenges: Emilio's word. */
+  cheer: string | null;
+  /** Emilio's tip after an attempt that does not count. `id` restarts the animation. */
+  hint: { id: number; text: string } | null;
+  /** Before the lesson (what you will learn) and after it (lesson passed). */
+  overlay: 'intro' | 'done' | null;
+  intro: DeviceText;
+  next: { id: LessonId; title: string } | null;
+  /** Touch controls to light up. */
+  cue: Control[];
+}
+
 export interface HudState {
   mode: 'shootout' | 'lab' | 'attack' | 'match' | null;
   teams: [HudTeam, HudTeam] | null;
@@ -184,6 +207,8 @@ export interface HudState {
   emilio: HudEmilio | null;
   /** The changes board after a stoppage. */
   changes: HudChanges | null;
+  /** In a lesson of «Aprende a jugar» (the scoreboards make way for the coach card). */
+  tutorial: HudTutorial | null;
 }
 
 export const emptyHud = (): HudState => ({
@@ -209,6 +234,7 @@ export const emptyHud = (): HudState => ({
   timeouts: null,
   emilio: null,
   changes: null,
+  tutorial: null,
 });
 
 export const hud = createStore<HudState>(emptyHud());

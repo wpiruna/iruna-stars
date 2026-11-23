@@ -4,6 +4,7 @@ import { useContext } from 'preact/hooks';
 import type { GameData } from '../data/load';
 import type { SaveStore } from '../persist/storage';
 import type { LabSettings } from '../sim/duel/lab';
+import type { LessonId } from '../app/lessons';
 import type { AttackScenario } from './hud';
 
 export interface AppActions {
@@ -30,6 +31,11 @@ export interface AppActions {
   exitPlay(): void;
   /** Plays the same mode again from the start. */
   restartPlay(): void;
+  /** «Aprende a jugar»: a lesson in the water; its card's "¡Al agua!"; skip a challenge; back to the lessons. */
+  startTutorial(lesson: LessonId): void;
+  tutorialBegin(): void;
+  tutorialSkip(): void;
+  tutorialLessons(): void;
   setPaused(paused: boolean): void;
   /** Match: opens the bench menu from the pause. */
   openBench(): void;

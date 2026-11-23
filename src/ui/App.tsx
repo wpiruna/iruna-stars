@@ -10,6 +10,7 @@ import { MatchResult, Play, ShootoutResult } from './screens/Play';
 import { Settings } from './screens/Settings';
 import { ShootoutSetup } from './screens/ShootoutSetup';
 import { Title } from './screens/Title';
+import { Tutorial } from './screens/Tutorial';
 import { ui, type ScreenName } from './state';
 import { useStore } from './store';
 
@@ -23,6 +24,7 @@ const SCREENS: Record<ScreenName, () => preact.JSX.Element | null> = {
   attackSetup: AttackSetup,
   friendlySetup: FriendlySetup,
   squad: SquadSetup,
+  tutorial: Tutorial,
   play: Play,
   shootoutResult: ShootoutResult,
   matchResult: MatchResult,

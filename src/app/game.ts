@@ -33,8 +33,14 @@ import { MatchSession } from './match';
 import { DEFAULT_LAB_SETTINGS, PlaySession, type PlayRequest } from './play';
 import type { Session } from './session';
 import type { AttackScenario } from '../ui/hud';
+import type { LessonId } from './lessons';
+import { TutorialSession } from './tutorial';
 
-type Request = PlayRequest | { kind: 'attack'; rivalId: string; scenario: AttackScenario } | { kind: 'match'; rivalId: string; refereeId: string | null };
+type Request =
+  | PlayRequest
+  | { kind: 'attack'; rivalId: string; scenario: AttackScenario }
+  | { kind: 'match'; rivalId: string; refereeId: string | null }
+  | { kind: 'tutorial'; lesson: LessonId; skipIntro?: boolean };
 
 export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement, uiHost: HTMLElement): Promise<void> {
   const data = loadGameData();
@@ -99,10 +105,17 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
 
   // Paused: the water and the crowd drop to a whisper.
   let wasPaused = false;
+  let cue = '';
   hud.subscribe(() => {
     const paused = hud.get().paused;
     if (paused !== wasPaused) sfx.duckAmbience(paused);
     wasPaused = paused;
+    // «Aprende a jugar»: the touch controls of the challenge light up.
+    const controls = hud.get().tutorial?.cue ?? [];
+    if (controls.join() !== cue) {
+      cue = controls.join();
+      touch.cue(controls);
+    }
   });
 
   const endSession = (): void => {
@@ -121,7 +134,9 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
     sfx.unlock();
     void keepAwake(true);
     const renderer = stage.app.renderer;
-    if (request.kind === 'attack' && (request.scenario === 'contra2x1' || request.scenario === 'contra3x2')) {
+    if (request.kind === 'tutorial') {
+      session = new TutorialSession({ renderer, data, save, controller, sfx }, request.lesson, request.skipIntro ?? false);
+    } else if (request.kind === 'attack' && (request.scenario === 'contra2x1' || request.scenario === 'contra3x2')) {
       const rival = data.rivals.find((team) => team.id === request.rivalId) ?? data.rivals[0];
       if (!rival) return;
       const counter = request.scenario === 'contra2x1' ? { attackers: 2, defenders: 1 } : { attackers: 3, defenders: 2 };
@@ -216,7 +231,23 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
       go('menu');
     },
     restartPlay() {
-      if (lastRequest) startSession(lastRequest);
+      // A lesson again: straight into the water, without its card.
+      if (lastRequest) startSession(lastRequest.kind === 'tutorial' ? { ...lastRequest, skipIntro: true } : lastRequest);
+    },
+    startTutorial(lesson) {
+      void enterImmersive();
+      startSession({ kind: 'tutorial', lesson });
+    },
+    tutorialBegin() {
+      if (session instanceof TutorialSession) session.begin();
+    },
+    tutorialSkip() {
+      if (session instanceof TutorialSession) session.skipStep();
+    },
+    tutorialLessons() {
+      endSession();
+      hud.set(emptyHud());
+      go('tutorial');
     },
     setPaused(paused) {
       session?.setPaused(paused);
@@ -247,7 +278,10 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
   };
 
   blockBrowserGestures();
-  watchInputDevice((device) => ui.set({ device }));
+  watchInputDevice((device) => {
+    ui.set({ device });
+    controller.fallback = device;
+  });
   watchInstallPrompt((canInstall) => ui.set({ canInstall }));
   window.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'touch') touchSeen = true;
@@ -279,6 +313,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
     tanda: 'shootoutSetup',
     entrenamiento: 'attackSetup',
     amistoso: 'friendlySetup',
+    aprender: 'tutorial',
   } as const;
   const requested = debugParam('pantalla');
   const scenario = debugParam('escenario');
@@ -291,6 +326,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
     });
   }
   else if (requested === 'partido') startSession({ kind: 'match', rivalId: debugParam('rival') ?? data.rivals[0]?.id ?? '', refereeId: debugParam('arbitro') ?? null });
+  else if (requested === 'leccion') startSession({ kind: 'tutorial', lesson: (debugParam('leccion') ?? 'pase') as LessonId });
   else if (requested === 'penaltis') startSession({ kind: 'shootout', rivalId: debugParam('rival') ?? data.rivals[0]?.id ?? '' });
   else if (requested && requested in SCREEN_PARAM) go(SCREEN_PARAM[requested as keyof typeof SCREEN_PARAM]);
   const requestedLoad = Number(debugParam('carga'));
@@ -387,7 +423,7 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
     stage.render();
 
     const playing = session !== null && ui.get().screen === 'play';
-    touch.setVisible(playing && touchSeen && !hud.get().paused && !hud.get().result);
+    touch.setVisible(playing && touchSeen && !hud.get().paused && !hud.get().result && !hud.get().tutorial?.overlay);
     touch.frame();
 
     frames++;

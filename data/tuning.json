@@ -757,5 +757,14 @@
       "porIntensidad": 4,
       "avisoEquipoTrasExclusiones": 4
     }
+  },
+  "tutorial": {
+    "_nota": "Aprende a jugar: segundos de posesión en las lecciones de ataque (largos: sin prisa), metros que hay que nadar con el balón, cuánto hay que mantener el pad para que cuente como «apuntar», segundos del «¡Bien hecho!» antes del reto siguiente y antes de la pantalla de lección superada, y metros de piscina que la cámara deja libres arriba en el ataque para la tarjeta del entrenador.",
+    "posesion": 120,
+    "nadarMetros": 4,
+    "apuntarSegundos": 0.35,
+    "pausaReto": 1.5,
+    "pausaLeccion": 2.2,
+    "margenCamara": 2.8
   }
 }

@@ -6,6 +6,7 @@ import { imageUrl, playerPlaceholder } from '../../data/images';
 import { POSITION_LABEL } from '../../data/model';
 import { LAB_SPOTS, type LabSettings } from '../../sim/duel/lab';
 import { BenchPanel, EmilioBubble } from '../components/Bench';
+import { CoachCard, LessonOverlay } from '../components/Coach';
 import { Shield } from '../components/Shield';
 import { useApp } from '../context';
 import { hud, type HudMatchStats, type HudTeam } from '../hud';
@@ -210,8 +211,8 @@ function ChangesBoard() {
 
 /** Television scoreboard and what the pad does right now (GDD §4 and §16). */
 function MatchHud() {
-  const { match, device, replay, goal, changes } = useStore(hud);
-  if (!match) return null;
+  const { match, device, replay, goal, changes, tutorial } = useStore(hud);
+  if (!match || tutorial) return null;
   if (replay) {
     return (
       <div class="replay-tag">
@@ -280,8 +281,8 @@ const DEFEND_HINT: Record<InputDevice, string> = {
 
 /** Attack training strip: shot clock, score of the session and a one-line reminder of the controls. */
 function AttackHud() {
-  const { attack, device } = useStore(hud);
-  if (!attack) return null;
+  const { attack, device, tutorial } = useStore(hud);
+  if (!attack || tutorial) return null;
   const urgent = attack.clock <= 5;
   return (
     <>
@@ -378,8 +379,35 @@ function LabPanel() {
 
 function PauseMenu() {
   const { actions } = useApp();
-  const { paused, mode, bench, timeouts, match } = useStore(hud);
+  const { paused, mode, bench, timeouts, match, tutorial } = useStore(hud);
   if (!paused || bench) return null;
+  if (tutorial) {
+    return (
+      <div class="pause">
+        <div class="pause__box">
+          <h2 class="heading heading--big">Pausa</h2>
+          <button class="btn" onClick={() => actions.setPaused(false)}>
+            Continuar
+          </button>
+          {tutorial.step && (
+            <button class="btn" onClick={actions.tutorialSkip}>
+              Saltar este reto
+              <span class="btn__sub">{tutorial.step.title}</span>
+            </button>
+          )}
+          <button class="btn" onClick={actions.restartPlay}>
+            Empezar la lección de nuevo
+          </button>
+          <button class="btn" onClick={actions.tutorialLessons}>
+            Lecciones
+          </button>
+          <button class="btn" onClick={actions.exitPlay}>
+            Salir al menú
+          </button>
+        </div>
+      </div>
+    );
+  }
   // A full match (not the labs): the bench and the time-outs (GDD §11.3).
   const full = mode === 'match' && match !== null && timeouts !== null;
   return (
@@ -421,7 +449,7 @@ function PauseMenu() {
 
 export function Play() {
   const { actions } = useApp();
-  const { device, paused, mode } = useStore(hud);
+  const { device, paused, mode, tutorial } = useStore(hud);
   return (
     <section class="play">
       <Scoreboard />
@@ -432,8 +460,9 @@ export function Play() {
       <Banner />
       <TurnCard />
       <LabPanel />
+      <CoachCard />
       {/* Touch has its own pause button next to the controls. */}
-      {device !== 'touch' && !paused && (
+      {device !== 'touch' && !paused && !tutorial?.overlay && (
         <button class="play__pause" onClick={() => actions.setPaused(true)}>
           {mode === 'lab' ? 'Salir / pausa' : 'Pausa'} <kbd>{device === 'gamepad' ? 'Start' : 'Esc'}</kbd>
         </button>
@@ -441,6 +470,7 @@ export function Play() {
       <EmilioBubble />
       <PauseMenu />
       <BenchPanel />
+      <LessonOverlay />
     </section>
   );
 }

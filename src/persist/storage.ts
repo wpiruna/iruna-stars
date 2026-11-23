@@ -37,6 +37,8 @@ const SaveSchema = z.object({
     .object({ starters: z.array(z.string()), keeper: z.string().nullable(), bench: z.array(z.string()) })
     .nullable()
     .default(null),
+  /** Lessons of «Aprende a jugar» already passed (lesson ids). */
+  tutorial: z.array(z.string()).default(() => []),
   /** Filled in from F6. Kept as opaque records so older saves stay readable. */
   cup: z.unknown().nullable().default(null),
   history: z.array(z.unknown()).default(() => []),
@@ -71,7 +73,7 @@ export function parseSave(raw: string | null): SaveData {
     const attempt = SettingsSchema.safeParse({ ...save.settings, [key]: stored[key] });
     if (stored[key] !== undefined && attempt.success) save.settings = attempt.data;
   }
-  for (const key of ['history', 'records', 'album', 'cup', 'squad'] as const) {
+  for (const key of ['history', 'records', 'album', 'cup', 'squad', 'tutorial'] as const) {
     const attempt = SaveSchema.safeParse({ ...save, [key]: source[key] });
     if (source[key] !== undefined && attempt.success) Object.assign(save, { [key]: attempt.data[key] });
   }

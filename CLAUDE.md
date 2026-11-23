@@ -83,6 +83,9 @@ src/app/session.ts     interfaz común de lo que se juega; play.ts (tanda y labo
                        convierten eventos de la simulación en imagen, sonido, vibración y HUD
 src/audio/sfx.ts       efectos sintetizados con WebAudio y el ambiente (agua y público que reacciona); app/ambience.ts
                        calcula cuánto nadan para el agua; music.ts la música de la portada (portada.mp3, bucle de 20 s)
+src/app/lessons.ts     «Aprende a jugar»: las 7 lecciones, sus retos y qué cuenta (puro, con tests); tutorial.ts la
+                       lección en el agua (entrenamiento o laboratorio del partido + tarjeta del entrenador);
+                       ui/components/Coach.tsx los controles dibujados según el mando; ui/screens/Tutorial.tsx la lista
 src/render/intro/      intro de la portada: timeline.ts (tiempos, reparto de jugadores, sonidos), art.ts (cromo, logo,
                        cortinilla), intro.ts (la escena, función pura del tiempo); src/app/intro.ts la monta con los
                        datos y su sonido; data/portada.json goleadores por turnos y frases de Emilio
@@ -254,3 +257,11 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
   cuadra el primer golpe con el logo y deja los cromos y el gol en pulsos: si se tocan los tiempos, mantenerlo (hay
   test). Sin 🔊 no suena nada: el navegador no deja antes de un toque. Si la intro no se puede montar, vuelve la
   escena antigua.
+- «Aprende a jugar» (pedido por Julián el 23-11-2026: a los compañeros les costaba saber pasar, nadar o tirar a bote):
+  botón amarillo arriba de Extras en el menú. Siete lecciones jugadas en el agua con la simulación de verdad (el
+  entrenamiento de ataque o los laboratorios de contra y de inferioridad, contra el rival de nivel más bajo y con
+  `tutorial.margenCamara` de hueco arriba para la tarjeta). Cada reto cuenta lo que pasa de verdad (eventos → «hechos»
+  en `src/app/lessons.ts`), Emilio explica los intentos que no valen, y en el móvil se iluminan los controles del reto.
+  Los textos usan `{TIRO}`, `{HAB}` y `{pad}`, que se cambian por el botón o la palabra del mando en uso. La lección se
+  guarda como superada (`save.tutorial`) aunque se salte algún reto, pero no si se saltan todos. Ajustes en
+  `tuning.json` → `tutorial`. `?pantalla=aprender` abre la lista y `?pantalla=leccion&leccion=<id>` una lección.

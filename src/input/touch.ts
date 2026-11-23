@@ -76,6 +76,11 @@ export class TouchControls implements TouchLike {
     this.dirty = true;
   }
 
+  /** «Aprende a jugar»: lights up the controls the challenge uses ('pad', 'shot', 'skill'). */
+  cue(controls: readonly string[]): void {
+    for (const control of ['pad', 'shot', 'skill']) this.root.classList.toggle(`controls--cue-${control}`, controls.includes(control));
+  }
+
   /** Releases everything, e.g. when the game is paused with a finger still down. */
   release(): void {
     this.padPointer = null;

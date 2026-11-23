@@ -3,6 +3,7 @@ import { Shield } from '../components/Shield';
 import { useApp, type AppActions } from '../context';
 import { go } from '../state';
 import { Logo } from './Title';
+import { lessonsFor } from '../../app/lessons';
 
 interface Mode {
   title: string;
@@ -20,7 +21,9 @@ const MODES: Mode[] = [
 ];
 
 export function Menu() {
-  const { data, actions } = useApp();
+  const { data, save, actions } = useApp();
+  const passed = save.get().tutorial.length;
+  const lessons = lessonsFor(data.tuning.tutorial).length;
   const taps = useRef({ count: 0, last: 0 });
 
   // Five quick taps on the build label open the debug layer on a phone.
@@ -65,6 +68,25 @@ export function Menu() {
         </ul>
 
         <div class="menu__extras">
+          <button
+            class="btn btn--learn"
+            onClick={() => {
+              actions.click();
+              go('tutorial');
+            }}
+          >
+            <svg class="btn__icon" viewBox="0 0 64 40" aria-hidden="true">
+              <path d="M18 4h28c8 0 14 6 16 16l2 9c1 6-3 10-8 10-4 0-6-2-9-6l-3-4H20l-3 4c-3 4-5 6-9 6-5 0-9-4-8-10l2-9C4 10 10 4 18 4Z" />
+              <path class="btn__icon-mark" d="M14 15h4v-4h4v4h4v4h-4v4h-4v-4h-4Z" />
+              <circle class="btn__icon-mark" cx="44" cy="14" r="3" />
+              <circle class="btn__icon-mark" cx="50" cy="21" r="3" />
+            </svg>
+            <span class="btn__title">Aprende a jugar</span>
+            <span class="btn__text">
+              {passed === 0 ? 'Tutorial en el agua: pases, nado, tiros, bote, vaselina…' : `${Math.min(passed, lessons)} de ${lessons} lecciones superadas`}
+            </span>
+            {passed === 0 && <span class="btn__badge">¿Nuevo? Empieza aquí</span>}
+          </button>
           <h2 class="heading">Extras</h2>
           <button class="btn" onClick={actions.startLab}>
             Laboratorio de tiro

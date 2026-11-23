@@ -13,6 +13,7 @@ export type ScreenName =
   | 'attackSetup'
   | 'friendlySetup'
   | 'squad'
+  | 'tutorial'
   | 'play'
   | 'shootoutResult'
   | 'matchResult';

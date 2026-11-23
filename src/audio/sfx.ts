@@ -7,7 +7,21 @@
  * reacts to goals, saves, the post and the referee. It is kept low on purpose.
  */
 
-export type SoundName = 'whistle' | 'goalWhistle' | 'throw' | 'splash' | 'post' | 'net' | 'save' | 'cheer' | 'groan' | 'horn' | 'click' | 'charge';
+export type SoundName =
+  | 'whistle'
+  | 'goalWhistle'
+  | 'throw'
+  | 'splash'
+  | 'post'
+  | 'net'
+  | 'save'
+  | 'cheer'
+  | 'groan'
+  | 'horn'
+  | 'click'
+  | 'charge'
+  | 'success'
+  | 'fanfare';
 
 /** What the crowd reacts to. "Us" is always our team. */
 export type CrowdMoment =
@@ -562,6 +576,15 @@ export class Sfx {
           break;
         case 'charge':
           this.tone(300 + 500 * level, now, 0.05, 0.05, 'triangle', { attack: 0.004 });
+          break;
+        case 'success':
+          // A challenge of the tutorial done: a quick rising arpeggio.
+          [659, 784, 1047].forEach((frequency, i) => this.tone(frequency, now + i * 0.07, 0.16, 0.1, 'triangle', { attack: 0.004 }));
+          break;
+        case 'fanfare':
+          // A lesson passed: arpeggio and a held major chord.
+          [523, 659, 784].forEach((frequency, i) => this.tone(frequency, now + i * 0.09, 0.14, 0.09, 'square', { attack: 0.004 }));
+          for (const frequency of [523, 659, 784, 1047]) this.tone(frequency, now + 0.3, 0.7, 0.06, 'triangle', { attack: 0.01 });
           break;
       }
     } catch {

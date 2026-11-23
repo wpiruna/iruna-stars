@@ -135,6 +135,11 @@ export class Controller {
   readonly keyboard = new KeyboardSource();
   readonly gamepad = new GamepadSource();
   touch: TouchLike | null = null;
+  /**
+   * The device until one of the controls is used (the menus tell it: a finger on a phone). Without
+   * it a phone would be taken for a keyboard until the first touch on the pad or the buttons.
+   */
+  fallback: InputDevice = 'keyboard';
   private readonly merged: ControllerState = { ...emptyState(), device: 'keyboard' };
 
   attach(target: Window): void {
@@ -167,6 +172,7 @@ export class Controller {
         out.device = device;
       }
     }
+    if (newest <= 0) out.device = this.fallback;
     return out;
   }
 }

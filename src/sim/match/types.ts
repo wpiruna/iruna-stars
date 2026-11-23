@@ -87,9 +87,12 @@ export type MatchEvent =
   | { type: 'periodEnd'; period: number }
   | { type: 'fullTime'; score: [number, number] }
   | { type: 'horn' }
-  | { type: 'switch'; to: Swimmer }
+  /** The defender the human controls changes: by himself (the ball moved) or with a tap of the pad (`manual`). */
+  | { type: 'switch'; to: Swimmer; manual?: boolean }
   | { type: 'stealTry'; by: Swimmer; won: boolean }
   | { type: 'anticipate'; by: Swimmer }
+  /** The human's defender puts an arm up to block the shot being charged. */
+  | { type: 'blockTry'; by: Swimmer }
   | { type: 'contact'; by: Swimmer; on: Swimmer; strong: boolean }
   | { type: 'burst'; who: Swimmer }
   | {

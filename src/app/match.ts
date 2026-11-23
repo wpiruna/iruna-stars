@@ -42,6 +42,10 @@ export interface MatchOptions {
   manUp?: 'attack' | 'defend';
   /** Referee of a friendly; null or missing = drawn at random. */
   refereeId?: string | null;
+  /** Sees every event of the match (the tutorial). */
+  observer?: (event: MatchEvent) => void;
+  /** Metres of pool kept free above the set attack (room for the tutorial's coach card). */
+  headroom?: number;
 }
 
 const who = (s: Swimmer): string => `Nº ${s.player.number} ${s.player.nickname.toUpperCase()}`;
@@ -72,6 +76,8 @@ export class MatchSession implements Session {
   readonly counter: { attackers: number; defenders: number } | null;
   readonly manUp: 'attack' | 'defend' | null;
   readonly referee: Referee | null;
+  private readonly observer: ((event: MatchEvent) => void) | null;
+  private readonly headroom: number;
   /** What the exclusion tags in the water last said, so they are only redrawn when they change. */
   private readonly tags = new Map<Swimmer, string>();
   /** Team of the last shot, to know whose keeper made a save. */
@@ -109,6 +115,8 @@ export class MatchSession implements Session {
     const { data, save } = deps;
     const counter = options.counter ?? null;
     this.counter = counter;
+    this.observer = options.observer ?? null;
+    this.headroom = options.headroom ?? 0;
     this.manUp = options.manUp ?? null;
     this.seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
     this.rng = new Rng(this.seed);
@@ -266,11 +274,11 @@ export class MatchSession implements Session {
     }
     switch (m.phase) {
       case 'positional':
-        if (att) frameAttack(camera, att.attacks, ball.y, snap);
+        if (att) frameAttack(camera, att.attacks, ball.y, snap, this.headroom);
         return;
       case 'setPiece':
         if (att && (m.setPiece?.kind === 'corner' || m.setPiece?.resume === 'positional')) {
-          frameAttack(camera, att.attacks, ball.y, snap);
+          frameAttack(camera, att.attacks, ball.y, snap, this.headroom);
           return;
         }
         break;
@@ -684,6 +692,7 @@ export class MatchSession implements Session {
   private handle(event: MatchEvent): void {
     const { sfx, save } = this.deps;
     this.playView.onEvent(event);
+    this.observer?.(event);
     const m = this.match;
     switch (event.type) {
       case 'whistle':

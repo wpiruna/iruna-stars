@@ -1864,7 +1864,7 @@ export class Match {
     this.selected = best;
     this.human.manual = true;
     this.human.contact = null;
-    events.push({ type: 'switch', to: best });
+    events.push({ type: 'switch', to: best, manual: true });
   }
 
   /** HABILIDAD in defence: burst on the break; steal, block or read the lane in a set defence. */
@@ -1899,6 +1899,7 @@ export class Match {
     const c = this.charging;
     if (c && c.shooter.team !== sel.team && dist(sel.pos, c.shooter.pos) < d.bloqueo.distancia) {
       h.blockUntil = this.time + d.bloqueo.duracion;
+      events.push({ type: 'blockTry', by: sel });
       return;
     }
     if (this.time < h.anticipateReady) return;

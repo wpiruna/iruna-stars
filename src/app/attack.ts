@@ -6,7 +6,7 @@ import type { Renderer } from 'pixi.js';
 import type { Sfx } from '../audio/sfx';
 import { Rng } from '../core/rng';
 import type { GameData } from '../data/load';
-import type { Team } from '../data/model';
+import type { Player, Team } from '../data/model';
 import type { Controller } from '../input/controller';
 import type { SaveStore } from '../persist/storage';
 import { BEHIND_GOAL } from '../render/pool';
@@ -50,6 +50,24 @@ export interface AttackDeps {
   sfx: Sfx;
 }
 
+/** The tutorial builds its own drills: who is in the water, how long a possession lasts, what it watches. */
+export interface AttackOptions {
+  /** Our slots (default: the scenario's). */
+  slots?: Slot[];
+  /** Nobody defends: only their keeper. */
+  noDefence?: boolean;
+  /** Scoreboard seconds of a possession (default: the rules). */
+  possession?: number;
+  /** Their keeper (default: the rival's best). */
+  keeper?: Player;
+  /** Sees every event of the drill. */
+  observer?: (event: AttackEvent) => void;
+  /** No "ATAQUE N" captions. */
+  quiet?: boolean;
+  /** Metres of pool kept free above the attack (room for the tutorial's coach card). */
+  headroom?: number;
+}
+
 export class AttackSession implements Session {
   readonly view;
   readonly seed: number;
@@ -67,22 +85,23 @@ export class AttackSession implements Session {
     private readonly deps: AttackDeps,
     readonly rival: Team,
     readonly scenario: Exclude<AttackScenario, 'contra2x1' | 'contra3x2' | 'superioridad' | 'inferioridad'>,
+    private readonly options: AttackOptions = {},
   ) {
     const { data } = deps;
     this.seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
     const rng = new Rng(this.seed);
     const field = fieldFromRules(data.rules);
-    const slots = SCENARIO_SLOTS[scenario];
+    const slots = options.slots ?? SCENARIO_SLOTS[scenario];
     this.drill = new AttackDrill({
       field,
       formations: data.formations,
       lineup: pickLineup(data.ourTeam.players, slots, data.tuning.ataque.zona.mano),
-      marking: pickLineup(rival.players, slots, data.tuning.ataque.zona.mano),
-      keeper: pickKeeper(rival),
+      marking: options.noDefence ? new Map() : pickLineup(rival.players, slots, data.tuning.ataque.zona.mano),
+      keeper: options.keeper ?? pickKeeper(rival),
       defenseStyle: rival.style === 'defensive' ? 'zone' : 'press',
       possession: {
-        first: data.rules.posesion.primera,
-        second: data.rules.posesion.segunda,
+        first: options.possession ?? data.rules.posesion.primera,
+        second: options.possession ?? data.rules.posesion.segunda,
         clockSpeed: data.rules.velocidadRelojes.posesion,
       },
       tuning: data.tuning.ataque,
@@ -105,7 +124,7 @@ export class AttackSession implements Session {
           this.slowSeconds = seconds;
         },
       },
-      (camera, snap) => frameAttack(camera, this.drill.goal, this.drill.ball.pos.y, snap),
+      (camera, snap) => frameAttack(camera, this.drill.goal, this.drill.ball.pos.y, snap, options.headroom),
       capsOf(deps.save.settings.cap),
     );
     this.view = this.attackView.view;
@@ -125,7 +144,7 @@ export class AttackSession implements Session {
         rival: { id: rival.id, code: rival.code, name: rival.name, ...(rival.shield ? { shield: rival.shield } : {}) },
       },
     });
-    this.banner('ATAQUE 1', 'neutral', 'Monta la jugada');
+    if (!options.quiet) this.banner('ATAQUE 1', 'neutral', 'Monta la jugada');
   }
 
   layout(width: number, height: number): void {
@@ -188,9 +207,10 @@ export class AttackSession implements Session {
   private handle(event: AttackEvent): void {
     const { sfx, save } = this.deps;
     this.attackView.onEvent(event);
+    this.options.observer?.(event);
     switch (event.type) {
       case 'attackStart':
-        this.banner(`ATAQUE ${event.number}`, 'neutral');
+        if (!this.options.quiet) this.banner(`ATAQUE ${event.number}`, 'neutral');
         break;
       case 'whistle':
         sfx.play('whistle');
@@ -258,16 +278,17 @@ export class AttackSession implements Session {
 
 /**
  * The attacking half: the whole 3-3 in view and centred on screen. The top of the frame has
- * room for the scoreboard, so the players on the far side are never hidden behind it.
+ * room for the scoreboard, so the players on the far side are never hidden behind it; `headroom`
+ * metres more for something taller up there (the tutorial's coach card).
  */
-export function frameAttack(camera: Camera, goal: Goal, ballY: number, snap: boolean): void {
+export function frameAttack(camera: Camera, goal: Goal, ballY: number, snap: boolean, headroom = 0): void {
   const near = goal.x - goal.facing * 9.2;
   const far = goal.x + goal.facing * BEHIND_GOAL;
-  const fit = camera.fit(Math.min(near, far), Math.max(near, far), 3.4, 16.6, 110);
+  const fit = camera.fit(Math.min(near, far), Math.max(near, far), 3.4 - headroom, 16.6, 110);
   const halfWidth = camera.width / fit.ppm / 2;
   // Centre on the attack; never show more than a strip of deck behind the goal.
   const centre = goal.x - goal.facing * 3.6;
   const limit = goal.x + goal.facing * (BEHIND_GOAL + 2.5) - goal.facing * halfWidth;
   const x = goal.facing === 1 ? Math.min(centre, limit) : Math.max(centre, limit);
-  camera.frame({ x, y: 9.55 + (ballY - 10) * 0.12, ppm: fit.ppm }, snap);
+  camera.frame({ x, y: 9.55 - headroom / 2 + (ballY - 10) * 0.12, ppm: fit.ppm }, snap);
 }
