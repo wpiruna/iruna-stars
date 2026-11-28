@@ -143,6 +143,10 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
 - En la tanda juega el portero real aunque tenga las barras vacías; el provisional solo si no hay ninguno.
 - Selector de pase: el aviso de riesgo y la tirada real usan el mismo cálculo (`passRisk`); hay un test que
   comprueba que la frecuencia de intercepciones coincide con lo mostrado. No romper esa igualdad.
+- Pase a un compañero que nada (auditoría del 28-11-2026): el balón va a donde estará si sigue a su ritmo, como mucho
+  `pase.adelantoReceptor` s por delante (`receivePoint` → `aheadOf`). Antes iba a donde estaba al soltarlo, la inercia
+  le alejaba más que `alcanceRecepcion` y ~7 pases por equipo y partido caían al agua sin dueño (sobre todo los saques
+  del portero en la contra); ahora ~1, y casi todos adelantados a uno que entra. Hay test.
 - Entradas calibradas con una curva gradual (igualados ≈ 45 % ¡LIBRE!); nada garantizado ni imposible.
 - F2 aprobada («está super chulo, me encanta»).
 - El entrenamiento de ataque (`AttackDrill`) y el partido (`Match`) comparten los módulos de `src/sim/attack/` pero
@@ -177,9 +181,10 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
   saque de portería; el excluido también vuelve si a su equipo le dan tiro libre, saque de portería o penalti.
 - El árbitro nunca inventa ni agrava: solo pita lo que clasifica `rules` (o algo más leve). El sesgo es ±12/8 % por
   punto con tope de 0,25. Hay tests de Monte Carlo (`tests/unit/arbitro.test.ts`): no romper esas bandas.
-- Equilibrio (`npm run sim`, 2 periodos de 6 min, con energía y cambios de la IA): ~3,5 goles por equipo, ~2,5
-  exclusiones por equipo, ~0,4 penaltis, superioridad ~31–35 % de gol, ~1,5 contras con superioridad, ~78 % de posesiones
-  al estático con ~25 s de posesión, ~4–6 cambios desde el banquillo por equipo. `npm run sim` también da la energía.
+- Equilibrio (`npm run sim`, 2 periodos de 6 min, con energía y cambios de la IA): ~3,8 goles por equipo, ~2,4
+  exclusiones por equipo, ~0,35 penaltis, superioridad ~30–34 % de gol, ~2,4 contras con superioridad, ~78 % de posesiones
+  al estático con ~25 s de posesión, ~5,8 pérdidas, ~4–6 cambios desde el banquillo por equipo. `npm run sim` también da
+  la energía. Gana el de más nivel ~83 % de las veces.
 - Vuelta rápida (pedida por Julián): sin superioridad (contada en toda la piscina) ni nadie solo ante el portero, el
   ataque se asienta en cuanto el balón cruza el medio campo (`transicion.margenMedio`) o a `segundosSinVentaja` de
   cambiar de manos. En posicional, quien está lejos de su puesto nada a ritmo de contra; el que lleva el balón nada
@@ -199,7 +204,8 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
 - Repliegue pedido por Julián: en la transición los defensores NO salen a por los atacantes al medio campo. Vuelven a su
   sitio en la defensa estática y recogen a su hombre al llegar, siempre del lado de su portería (esperan en la línea de
   recogida, ~8 m, y acompañan a ~2 m; `partido.transicion.recogida`, `colchon`, `colchonPoseedor`). Tras perder el
-  balón en juego (robo, corte, rechace) tardan `reaccionPerdida` (0,6 s) en darse la vuelta: de ahí salen las contras. Faltas que provoca la IA en `tuning.json` → `partido.faltas`; árbitro en `arbitro`.
+  balón en juego (robo, corte, rechace) tardan `reaccionPerdida` (0,6 s) en darse la vuelta: de ahí salen las contras
+  (estuvo en 0,45 mientras los pases perdidos daban contras; al arreglarlos se volvió a 0,6 para mantener el ~78 %). Faltas que provoca la IA en `tuning.json` → `partido.faltas`; árbitro en `arbitro`.
 - Nadie da golpes todavía: la acción violenta existe en las reglas pero no se genera en el juego.
 - Faltas en ataque (pedidas por Julián): el que recibe o aguanta el balón con un defensor encima puede empujarle
   (`partido.faltas.ataque`); pocas en general, sobre todo boyas. El rasgo **Leñador** de la hoja las multiplica
@@ -248,6 +254,14 @@ src/persist/  src/ui/ (Preact; hud.ts es el estado del marcador; components/Benc
   sin escudo del receptor y con `pase.defensor.portero.factor`; la IA evita esos pases), sale ante un tirador solo y
   cercano (+alcance, `portero.salida`) y saca en largo (su pase usa Salida en vez de Pase). Rasgos: Muro +8 % de alcance,
   Kamikaze sale 1,5 veces más y corta más, Inseguro deja entrar el 5 % de las que para (¡CANTADA!).
+- Rasgos de campo (GDD §11.4, auditoría del 28-11-2026: antes solo funcionaban Diésel y Leñador): Misil tira un 7 % más
+  rápido (`tiro.misil`, también en la tanda), Imán llega a los sueltos desde 1,4 veces más lejos y Regateador sufre el
+  60 % de los robos (`ataque.rasgos`, partido y entrenamiento; `src/sim/attack/traits.ts`), Cerebro pasa con +1,5 de Pase
+  (`pase.cerebro`) y la IA decide con la mitad de ruido (`partido.ia.cerebro`). Se ven en la convocatoria (`TRAIT_LABEL`).
+- Banquillo (auditoría): cada cromo enseña goles y faltas personales del partido (2 en rojo: una más y fuera); botón
+  «Cambiar a los cansados» (`Match.suggestChanges`, por debajo de `cambios.sugerencia`, mismo puesto primero; la IA usa
+  el mismo emparejamiento). Emilio avisa de la 2.ª falta personal de uno de los nuestros (texto fijo en `app/match.ts`:
+  no hay tipo de frase en la hoja para eso) y su bocadillo dice «Pausa › Banquillo».
 - Portada (aprobada por Julián el 21-11-2026): en vez del agua con gorros, una intro en bucle de 20 s dibujada por el
   juego (no es un vídeo: pesa ~40 KB de código): logo → sprint → «LOS STARS» con 6 cromos → pases, tiro y ¡GOOOL! con
   el cromo del goleador → Emilio («¡Al agua!»). Cada vuelta saca a otros 6; los goleadores van por turnos según

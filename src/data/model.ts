@@ -191,6 +191,18 @@ export const STAT_LABEL: Record<keyof Stats | keyof KeeperStats, string> = {
   positioning: 'Colocación',
   rushing: 'Salida',
 };
+/** Each trait on screen (GDD §11.4): icon, name and what it does, in a few words. */
+export const TRAIT_LABEL: Record<Trait, { icon: string; name: string; does: string }> = {
+  missile: { icon: '🚀', name: 'Misil', does: 'tira más fuerte' },
+  magnet: { icon: '🧲', name: 'Imán', does: 'llega antes a los rebotes' },
+  diesel: { icon: '🏊', name: 'Diésel', does: 'se cansa menos' },
+  dribbler: { icon: '🌀', name: 'Regateador', does: 'cuesta mucho robarle' },
+  enforcer: { icon: '😈', name: 'Leñador', does: 'hace muchas faltas' },
+  brain: { icon: '🧠', name: 'Cerebro', does: 'pasa mejor y decide mejor' },
+  wall: { icon: '🧱', name: 'Muro', does: 'llega más lejos' },
+  kamikaze: { icon: '💥', name: 'Kamikaze', does: 'sale a por todo' },
+  shaky: { icon: '😬', name: 'Inseguro', does: 'alguna cantada' },
+};
 export const STAT_ORDER: (keyof Stats)[] = ['speed', 'stamina', 'power', 'accuracy', 'passing', 'skill', 'defense', 'aggression'];
 export const KEEPER_STAT_ORDER: (keyof KeeperStats)[] = ['reflexes', 'positioning', 'rushing'];
 

@@ -1301,6 +1301,10 @@ code {
   border-radius: 50%;
 }
 
+/* With the touch controls on screen (a touch laptop played with the keyboard) their own pause button is enough. */
+body:has(.controls--on) .play__pause {
+  display: none;
+}
 .play__pause {
   position: absolute;
   top: calc(0.8rem + var(--safe-t));
@@ -1495,6 +1499,28 @@ kbd {
   font-size: 1rem;
   opacity: 0.8;
 }
+.squad__trait {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1rem;
+}
+.squad__trait b {
+  color: var(--yellow);
+}
+.squad-card__trait {
+  position: absolute;
+  right: 0.3rem;
+  top: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  box-shadow: 0 0.08rem 0.2rem rgb(4 17 42 / 0.6);
+}
 .squad-bars {
   display: grid;
   gap: 0.15rem;
@@ -1668,7 +1694,12 @@ kbd {
 .bench__actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 0.8rem;
   margin-top: 0.3rem;
+}
+.bench__auto {
+  text-align: left;
 }
 .bench-card {
   --tint: var(--blue);
@@ -1748,6 +1779,30 @@ kbd {
   color: var(--ink);
   background: #ff8b8b;
   border-radius: 0.2rem;
+}
+/* This match: goals and personal fouls (three and he is out), top right of the photo. */
+.bench-card__match {
+  position: absolute;
+  right: 0.3rem;
+  top: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+.bench-card__goals,
+.bench-card__fouls {
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--white);
+  border-radius: 0.25rem;
+}
+.bench-card__fouls--danger {
+  color: var(--white);
+  background: #e23b46;
 }
 .bench-card--in .bench-card__tag {
   background: #6ee06e;
@@ -1851,6 +1906,13 @@ kbd {
   font-size: 0.95rem;
   font-weight: 800;
   color: var(--red);
+}
+.emilio__hint {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.6;
 }
 @keyframes emilio-in {
   from {

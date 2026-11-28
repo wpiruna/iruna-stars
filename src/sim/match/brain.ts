@@ -87,6 +87,11 @@ export class Brain {
     this.lastPasser = passer;
   }
 
+  /** How far off its decisions are: a Cerebro on the ball chooses better (GDD §11.4). */
+  private noise(v: BrainView): number {
+    return this.level.ruido * (v.holder.player.trait === 'brain' ? this.t.ia.cerebro : 1);
+  }
+
   private delayFor(v: BrainView): number {
     const ia = this.t.ia;
     if (v.holder.keeper) return this.rng.range(this.t.portero.espera.min, this.t.portero.espera.max);
@@ -143,7 +148,7 @@ export class Brain {
       if (mate.keeper) continue;
       const c = evaluatePass(v.world, mate, this.passTuning);
       const drive = v.world.drives.get(mate);
-      let value = v.goalChance(mate) - c.risk * ia.pesoRiesgo + this.rng.gauss() * this.level.ruido;
+      let value = v.goalChance(mate) - c.risk * ia.pesoRiesgo + this.rng.gauss() * this.noise(v);
       if (drive?.free) value += 0.25;
       if (mate === v.world.boya && v.world.post > 0.3) value += 0.1;
       if (mate === this.lastPasser) value -= 0.1;
@@ -195,7 +200,7 @@ export class Brain {
       if (c.risk > this.t.portero.riesgoMax) continue;
       // The further up the pool, the better: that starts the counter (more so with a good Salida).
       const long = 1.5 * lerp(0.8, 1.3, barFactor(v.holder.player.keeperStats?.rushing ?? 5));
-      const value = (1 - toGoal(v.goal, c.point).distance / 25) * long - c.risk * 2 + this.rng.gauss() * this.level.ruido;
+      const value = (1 - toGoal(v.goal, c.point).distance / 25) * long - c.risk * 2 + this.rng.gauss() * this.noise(v);
       if (value > bestValue) {
         bestValue = value;
         best = { ...c, angleError: 0, score: value };

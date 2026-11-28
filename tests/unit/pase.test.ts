@@ -123,6 +123,20 @@ describe('tipo de pase y riesgo', () => {
     expect(Math.hypot(point.x - destination.x, point.y - destination.y)).toBeLessThan(Math.hypot(driver.pos.x - destination.x, driver.pos.y - destination.y));
   });
 
+  it('a un compañero que nada, el balón va a donde estará (no a donde estaba)', () => {
+    const { drill, world } = scene('cierre');
+    const mate = attacker(drill, 'lateralIzq');
+    const still = choosePass(world, aim(0, -1), null, P).best;
+    expect(still?.receiver).toBe(mate);
+    // Now swimming towards the goal at 1.5 m/s: the ball lands ahead of him, about where he will be.
+    mate.vel = { x: 1.5, y: 0 };
+    const moving = choosePass(world, aim(0, -1), null, P).best;
+    expect(moving?.receiver).toBe(mate);
+    const ahead = (moving?.point.x ?? 0) - (still?.point.x ?? 0);
+    expect(ahead).toBeGreaterThan(1.5 * (moving?.flightTime ?? 0) * 0.8);
+    expect(ahead).toBeLessThan(1.5 * T.pase.adelantoReceptor + 0.01);
+  });
+
   it('el pase mojado cae al lado contrario de su defensor', () => {
     const { drill, world } = scene('cierre');
     const boya = attacker(drill, 'boya');

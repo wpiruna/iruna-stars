@@ -32,6 +32,16 @@ function BenchCard(props: { player: HudBenchPlayer; tag?: string; tone?: 'out' |
         <img src={photo} alt="" draggable={false} />
       </span>
       <span class="bench-card__number">{player.number}</span>
+      {(player.goals > 0 || player.fouls > 0) && (
+        <span class="bench-card__match">
+          {player.goals > 0 && <span class="bench-card__goals" title={`${player.goals} ${player.goals === 1 ? 'gol' : 'goles'}`}>⚽{player.goals > 1 ? player.goals : ''}</span>}
+          {player.fouls > 0 && (
+            <span class={`bench-card__fouls${player.fouls >= 2 ? ' bench-card__fouls--danger' : ''}`} title={`${player.fouls} ${player.fouls === 1 ? 'falta personal' : 'faltas personales'}: con 3, fuera`}>
+              {player.fouls} F
+            </span>
+          )}
+        </span>
+      )}
       {tag && <span class="bench-card__tag">{tag}</span>}
       <span class="bench-card__name">{player.nickname}</span>
       <span class="bench-card__position">{player.excluded ? 'Excluido' : POSITION_LABEL[player.position]}</span>
@@ -116,6 +126,18 @@ export function BenchPanel() {
           })}
         </div>
         <div class="bench__actions">
+          {bench.tired > 0 && (
+            <button
+              class="btn btn--small bench__auto"
+              onClick={() => {
+                setPicked(null);
+                actions.benchAuto();
+              }}
+            >
+              Cambiar a los cansados
+              <span class="btn__sub">{bench.tired === 1 ? '1 cansado: entra el más fresco' : `${bench.tired} cansados: entran los más frescos`}</span>
+            </button>
+          )}
           <button
             class="btn"
             onClick={() => {
@@ -141,6 +163,7 @@ export function EmilioBubble() {
       <p class="emilio__bubble">
         <b>{emilio.text}</b>
         {emilio.who && <span>{emilio.who}</span>}
+        {emilio.hint && <small class="emilio__hint">{emilio.hint}</small>}
       </p>
     </div>
   );

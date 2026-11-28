@@ -43,6 +43,8 @@ export interface AppActions {
   closeBench(): void;
   /** Bench menu: `outId` (in the water) for `inId` (on the bench); null `inId` cancels his change. */
   benchChange(outId: string, inId: string | null): void;
+  /** Bench menu: «Cambiar a los cansados» (the tired ones off for the freshest). */
+  benchAuto(): void;
   /** Match: our time-out (only with the ball). Opens the bench with Emilio's advice. */
   callTimeout(): void;
   configureLab(settings: LabSettings): void;

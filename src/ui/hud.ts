@@ -129,6 +129,10 @@ export interface HudBenchPlayer {
   energy: number;
   /** Sent off for a while: he cannot go off now. */
   excluded: boolean;
+  /** Goals in this match. */
+  goals: number;
+  /** Personal fouls in this match (the third one and he is out). */
+  fouls: number;
 }
 
 /** The bench menu: from the pause, in a time-out of ours or in the break between periods. */
@@ -142,6 +146,8 @@ export interface HudBench {
   tip: string;
   /** The ball is dead right now: the changes come in as soon as the game goes on. */
   deadBall: boolean;
+  /** How many tired players «Cambiar a los cansados» would take off now. */
+  tired: number;
 }
 
 /** Emilio shouting from the bench: a speech bubble with his photo (GDD §11.3). */
@@ -150,6 +156,8 @@ export interface HudEmilio {
   text: string;
   /** The player he means, e.g. "Nº 7 TAINTA". */
   who?: string;
+  /** Where to do something about it (a change: Pausa → Banquillo). */
+  hint?: string;
 }
 
 /** «Aprende a jugar»: the lesson being played, its challenges and what the coach card says. */

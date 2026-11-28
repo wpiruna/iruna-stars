@@ -20,6 +20,7 @@ export interface Session {
   openBench?(): void;
   closeBench?(): void;
   benchChange?(outId: string, inId: string | null): void;
+  benchAuto?(): void;
   callTimeout?(): void;
 }
 

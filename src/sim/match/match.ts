@@ -17,6 +17,7 @@ import { assign, slotCost, slotPoint, toGoal } from '../attack/formation';
 import { KeeperBody } from '../attack/keeper';
 import { moveSwimmers, updateFacing } from '../attack/movement';
 import { chooseDriver, choosePass, passingBar, type DriveInfo, type PassCandidate, type PassChoice, type PassWorld } from '../attack/passing';
+import { looseReach, stealFactor } from '../attack/traits';
 import { SLOTS, type AttackTuning, type BallState, type Slot, type Swimmer, type TeamSide } from '../attack/types';
 import { add, dir, dist, dot, lerp2, norm, sigmoid, toSegment, v2 } from '../attack/vec';
 import { AiKeeper, AiShooter, type Difficulty } from '../duel/ai';
@@ -703,15 +704,42 @@ export class Match {
   /** The AI's changes: its most tired players, for rested ones (the same position if it can). */
   private aiChanges(side: Side): Change[] {
     const c = this.m.cambios;
-    const tired = side.field.filter((s) => s.energy < c.cansado && !s.excluded).sort((a, b) => a.energy - b.energy);
+    return this.tiredChanges(side, c.cansado, c.porParada);
+  }
+
+  /**
+   * The bench's «Cambiar a los cansados» (GDD §11.3): those in the water below `cambios.sugerencia`
+   * for the freshest on the bench (the same position if it can). Only a suggestion: it is asked for
+   * like any other change, and can be undone.
+   */
+  suggestChanges(team: TeamSide): Change[] {
+    const side = this.sides[team];
+    const asked = this.changes[team];
+    const c = this.m.cambios;
+    const free = { field: side.field.filter((s) => !asked.some((x) => x.out === s)), bench: side.bench.filter((s) => !asked.some((x) => x.in === s)) };
+    return this.tiredChanges(free, c.sugerencia, side.bench.length);
+  }
+
+  /** Personal fouls (exclusions and penalties) a player has made so far: three and he is out (WP 17). */
+  personalOf(s: Swimmer): number {
+    return this.personal.get(s) ?? 0;
+  }
+
+  private tiredChanges(side: Pick<Side, 'field' | 'bench'>, threshold: number, most: number): Change[] {
+    const c = this.m.cambios;
+    const tired = side.field.filter((s) => s.energy < threshold && !s.excluded).sort((a, b) => a.energy - b.energy);
     const free = side.bench.filter((s) => s.energy >= c.descansado);
     const out: Change[] = [];
-    for (const s of tired.slice(0, c.porParada)) {
-      const pick = [...free].sort((a, b) => Number(b.player.position === s.player.position) - Number(a.player.position === s.player.position) || b.energy - a.energy)[0];
-      if (!pick) break;
+    const take = (s: Swimmer, pick: Swimmer | undefined): boolean => {
+      if (!pick) return false;
       free.splice(free.indexOf(pick), 1);
       out.push({ out: s, in: pick });
-    }
+      return true;
+    };
+    const freshest = (list: Swimmer[]): Swimmer | undefined => [...list].sort((a, b) => b.energy - a.energy)[0];
+    // First everyone who has a substitute of his own position, then the rest with whoever is left.
+    const rest = tired.slice(0, most).filter((s) => !take(s, freshest(free.filter((b) => b.player.position === s.player.position))));
+    for (const s of rest) if (!take(s, freshest(free))) break;
     return out;
   }
 
@@ -1886,7 +1914,7 @@ export class Match {
       h.stealReady = this.time + d.robo.enfriamiento;
       let p = d.robo.base + d.robo.escala * sigmoid(d.robo.pendiente * (barFactor(sel.player.stats.defense) - barFactor(this.skillOf(holder))));
       if (this.time < holder.protectUntil) p *= 0.3;
-      const won = this.setup.rng.chance(p);
+      const won = this.setup.rng.chance(p * stealFactor(holder, this.t));
       events.push({ type: 'stealTry', by: sel, won });
       if (won) this.steal(sel, holder, events);
       else {
@@ -2025,7 +2053,7 @@ export class Match {
     for (let i = 0; i < samples; i++) {
       const plan = planShot(
         { from: shooter.pos, releaseHeight: 0.8, charge: shotT.zonaOptimaCentro, side: keeper.u > 0 ? -1 : 1, mode: 'direct', pressure },
-        { power: shooter.player.stats.power, accuracy: shooter.player.stats.accuracy, energy: shooter.energy },
+        { ...shooterProfile(shooter.player), energy: shooter.energy },
         goal,
         keeper.u,
         this.xg,
@@ -2093,7 +2121,7 @@ export class Match {
       const y = from.y + (c.point.y - from.y) * endAt;
       body.dive(y - body.goal.y, Math.max(0.15, (dist(from, c.point) / c.speed) * endAt), this.time);
     }
-    const sigma = lerp(t.error.max, t.error.min, barFactor(passingBar(holder))) * Math.pow(Math.max(1, c.distance) / 6, 0.8);
+    const sigma = lerp(t.error.max, t.error.min, barFactor(passingBar(holder, t))) * Math.pow(Math.max(1, c.distance) / 6, 0.8);
     const across = norm({ x: -(c.point.y - from.y), y: c.point.x - from.x });
     const error = interceptor ? 0 : rng.gauss() * sigma;
     const to = { x: c.point.x + across.x * error, y: c.point.y + across.y * error, z: c.endZ };
@@ -2374,7 +2402,7 @@ export class Match {
     const rng = this.setup.rng;
     const plan = planShot(
       { from: { x: this.ball.pos.x, y: this.ball.pos.y }, releaseHeight: this.ball.pos.z, charge: quick ? null : c.charge, side: c.aim.side, mode: c.aim.mode, pressure },
-      { power: shooter.player.stats.power, accuracy: shooter.player.stats.accuracy, energy: shooter.energy },
+      { ...shooterProfile(shooter.player), energy: shooter.energy },
       goal,
       keeper.u,
       rng,
@@ -2718,7 +2746,7 @@ export class Match {
     let winner: Swimmer | null = null;
     let best = this.t.suelto.recoger;
     for (const s of this.movers) {
-      const d = dist(s.pos, b);
+      const d = dist(s.pos, b) / looseReach(s, this.t);
       if (d < best) {
         best = d;
         winner = s;
@@ -3353,6 +3381,7 @@ export class Match {
     if (holder === this.boya) rate *= 1 + Math.max(0, -this.post);
     // Swimming with the ball on the break is hard to take off: most breaks reach the set play.
     if (this.phase === 'transition') rate *= this.m.transicion.robo;
+    rate *= stealFactor(holder, this.t);
     if (this.setup.rng.chance(rate * DT)) this.steal(defender, holder, events);
   }
 

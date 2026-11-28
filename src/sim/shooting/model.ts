@@ -38,6 +38,8 @@ export interface ShotTuning {
   factorCorto: number;
   factorPasado: number;
   factorBote: number;
+  /** Misil: how much faster his shot is (GDD §11.4). */
+  misil?: number;
   factorVaselina: number;
   apuntadoPalo: number;
   alturaApuntado: number;
@@ -75,6 +77,8 @@ export interface ShooterProfile {
   accuracy: number;
   /** 0–1. Below 0.5 the shot loses pace and precision (GDD §11.2). */
   energy: number;
+  /** Misil (GDD §11.4): a faster shot. */
+  missile?: boolean;
 }
 
 export interface KeeperProfile {
@@ -130,7 +134,7 @@ function energyPenalty(energy: number): number {
 
 export function topSpeed(shooter: ShooterProfile, t: ShotTuning): number {
   const speed = lerp(t.velocidadMaxima.min, t.velocidadMaxima.max, barFactor(shooter.power));
-  return speed * (1 - 0.18 * energyPenalty(shooter.energy));
+  return speed * (1 - 0.18 * energyPenalty(shooter.energy)) * (shooter.missile ? 1 + (t.misil ?? 0) : 1);
 }
 
 export interface ShotRequest {

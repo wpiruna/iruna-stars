@@ -6,7 +6,7 @@
 import { useState } from 'preact/hooks';
 import { autoSquad, resolveSquad, squadProblems, type SavedSquad } from '../../app/squad';
 import { imageUrl, playerPlaceholder } from '../../data/images';
-import { KEEPER_STAT_ORDER, POSITION_LABEL, STAT_LABEL, STAT_ORDER, type Player } from '../../data/model';
+import { KEEPER_STAT_ORDER, POSITION_LABEL, STAT_LABEL, STAT_ORDER, TRAIT_LABEL, type Player } from '../../data/model';
 import { Shield } from '../components/Shield';
 import { useApp } from '../context';
 import { go, ui } from '../state';
@@ -44,6 +44,11 @@ function Card({ player, role, selected, onPick }: { player: Player; role: Role; 
         <img src={photo} alt="" draggable={false} />
       </span>
       <span class="squad-card__number">{player.number}</span>
+      {player.trait && (
+        <span class="squad-card__trait" title={TRAIT_LABEL[player.trait].name}>
+          {TRAIT_LABEL[player.trait].icon}
+        </span>
+      )}
       {role !== 'out' && <span class="squad-card__role">{ROLE_LABEL[role]}</span>}
       <span class="squad-card__name">{player.nickname}</span>
       <span class="squad-card__position">
@@ -164,6 +169,11 @@ export function SquadSetup() {
                 {selected.hand === 'left' ? ' · Zurdo' : ''}
                 {selected.origin === 'provisional' ? ' · PROVISIONAL' : ''}
               </span>
+              {selected.trait && (
+                <span class="squad__trait">
+                  {TRAIT_LABEL[selected.trait].icon} <b>{TRAIT_LABEL[selected.trait].name}</b>: {TRAIT_LABEL[selected.trait].does}
+                </span>
+              )}
               <Bars player={selected} />
               {selected.emptyBars > 0 && <p class="hint">{selected.emptyBars} barras sin rellenar en la hoja (valen 5).</p>}
               <div class="squad__roles">

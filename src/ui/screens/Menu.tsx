@@ -104,7 +104,7 @@ export function Menu() {
       </div>
 
       <footer class="menu__footer" onClick={onBuildTap}>
-        Fase 4 · Reglas y árbitro · versión {__BUILD_ID__}
+        Fase 5 · Nuestros jugadores · versión {__BUILD_ID__}
       </footer>
     </section>
   );

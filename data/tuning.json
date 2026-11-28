@@ -69,6 +69,8 @@
       "alturaApuntado": 0.62
     },
     "paloYDentro": 0.35,
+    "_misil": "Rasgo Misil (GDD §11.4, hoja → Rasgo): su tiro sale un 'misil' más rápido (multiplica su velocidad máxima).",
+    "misil": 0.07,
     "poste": {
       "dentro": 0.03,
       "fuera": 0.08
@@ -302,6 +304,9 @@
         "max": 0.55
       },
       "alcanceRecepcion": 1.0,
+      "adelantoReceptor": 1.0,
+      "_cerebro": "Rasgo Cerebro (GDD §11.4): pasa como si tuviera estos puntos más de Pase (más rápido y más preciso).",
+      "cerebro": 1.5,
       "manoLejosDefensor": 0.7
     },
     "entrada": {
@@ -418,6 +423,11 @@
       "recogerPortero": 0.9,
       "frenado": 1.6,
       "persecucion": 1.15
+    },
+    "rasgos": {
+      "_nota": "Rasgos de los jugadores de campo (GDD §11.4, hoja → Rasgo), con efectos pequeños. Imán: alcanza los balones sueltos desde 1 + 'iman' veces más lejos. Regateador: le roban 'regateador' veces lo normal. Los demás, junto a lo que tocan: Misil 'tiro.misil', Cerebro 'ataque.pase.cerebro' (puntos de Pase) y 'partido.ia.cerebro' (decide mejor), Diésel 'partido.energia.diesel', Leñador 'partido.faltas.lenador'.",
+      "iman": 0.4,
+      "regateador": 0.6
     }
   },
   "partido": {
@@ -453,7 +463,7 @@
       "recogida": 8.0,
       "colchon": 2.0,
       "colchonPoseedor": 1.5,
-      "reaccionPerdida": 0.45,
+      "reaccionPerdida": 0.6,
       "solo": {
         "_nota": "Solo ante el portero: mientras ningún defensor de campo esté más cerca de la portería que el que lleva el balón, sigue el contraataque; puede nadar hasta 'cerca' m de la portería, donde frena; la IA nada hasta ahí antes de tirar.",
         "cerca": 2.4
@@ -485,6 +495,8 @@
       "esperaHumano": 1.6
     },
     "ia": {
+      "_cerebro": "Rasgo Cerebro (GDD §11.4): con él en el balón, la IA decide con 'cerebro' veces el ruido normal (elige mejor).",
+      "cerebro": 0.5,
       "circulacion": {
         "min": 0.8,
         "max": 2.0
@@ -706,6 +718,8 @@
       "cansado": 0.35,
       "descansado": 0.7,
       "porParada": 2,
+      "_sugerencia": "Botón «Cambiar a los cansados» del banquillo: propone sacar a los nuestros que estén por debajo de esta energía, por los suplentes más descansados.",
+      "sugerencia": 0.5,
       "rotulo": {
         "_nota": "Rótulo de CAMBIOS (Julián): segundos en pantalla, 'base' más 'porCambio' por cada cambio, como mucho 'maximo'.",
         "base": 3,

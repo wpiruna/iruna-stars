@@ -225,6 +225,37 @@ describe('banquillo y cambios (GDD §11.3)', () => {
   });
 });
 
+describe('«Cambiar a los cansados» y faltas personales en el banquillo', () => {
+  it('propone a los que están por debajo de la mitad, por los más frescos y del mismo puesto si puede', () => {
+    const match = makeMatch({ seed: 'sugerencia', human: true });
+    until(match, 'swimOffWon', 20);
+    const water = match.inPlay(0);
+    expect(match.suggestChanges(0)).toEqual([]);
+    const [a, b] = water;
+    a!.energy = 0.2;
+    b!.energy = 0.45;
+    const tired = match.suggestChanges(0);
+    expect(tired.map((c) => c.out)).toEqual([a, b]);
+    for (const c of tired) {
+      expect(match.benchOf(0)).toContain(c.in);
+      const samePosition = match.benchOf(0).some((s) => s.player.position === c.out.player.position && tired.every((x) => x.in !== s || x.out === c.out));
+      if (samePosition) expect(c.in.player.position).toBe(c.out.player.position);
+    }
+    // Asked for, they are not suggested again.
+    for (const c of tired) match.requestChange(0, c.out, c.in);
+    expect(match.suggestChanges(0)).toEqual([]);
+  });
+
+  it('cuenta las faltas personales de cada jugador', () => {
+    const match = makeMatch({ seed: 'personales', human: true });
+    until(match, 'swimOffWon', 20);
+    const ours = match.inPlay(0)[0]!;
+    expect(match.personalOf(ours)).toBe(0);
+    match.forceCall(ours, match.inPlay(1)[0]!, 'exclusion', 'AGARRÓN');
+    expect(match.personalOf(ours)).toBe(1);
+  });
+});
+
 describe('tiempos muertos', () => {
   it('solo con el balón; reanuda con un libre desde el medio campo sin reiniciar la posesión y da un respiro', () => {
     const match = makeMatch({ seed: 'tiempo', human: true });

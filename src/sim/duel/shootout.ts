@@ -93,7 +93,7 @@ export function pickKeeper(team: Team): Player {
 }
 
 export function shooterProfile(player: Player): ShooterProfile {
-  return { power: player.stats.power, accuracy: player.stats.accuracy, energy: 1 };
+  return { power: player.stats.power, accuracy: player.stats.accuracy, energy: 1, ...(player.trait === 'missile' ? { missile: true } : {}) };
 }
 
 export function keeperProfile(player: Player): KeeperProfile {

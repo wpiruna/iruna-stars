@@ -10,6 +10,7 @@ import type { Rng } from '../../core/rng';
 import type { Player } from '../../data/model';
 import type { FormationsData } from '../../data/schema';
 import { aimFromPad, type Aim, type DuelConfig } from '../duel/duel';
+import { shooterProfile } from '../duel/shootout';
 import type { Field, Goal, Vec2 } from '../field';
 import { planShot, resolveShot, type KeeperTuning, type ShotPlan } from '../shooting/model';
 import { ballAt, goalVelocity, keepInNet, POOL_WALL } from '../shooting/trajectory';
@@ -18,7 +19,8 @@ import { driveDestination, insidePoint, startDrive, stepDrive, type Drive } from
 import { assign, slotCost, slotPoint } from './formation';
 import { KeeperBody } from './keeper';
 import { moveSwimmers, updateFacing } from './movement';
-import { chooseDriver, choosePass, type DriveInfo, type PassCandidate, type PassChoice, type PassWorld } from './passing';
+import { chooseDriver, choosePass, passingBar, type DriveInfo, type PassCandidate, type PassChoice, type PassWorld } from './passing';
+import { looseReach, stealFactor } from './traits';
 import type { AttackEvent, AttackResult, AttackTuning, BallState, Slot, Swimmer, TeamSide } from './types';
 import { add, dir, dist, dot, lerp2, norm, sigmoid, toSegment, v2 } from './vec';
 
@@ -430,7 +432,7 @@ export class AttackDrill {
       }
     }
     // A pass is never perfect: Pase decides how far off the hand it lands.
-    const sigma = lerp(t.error.max, t.error.min, barFactor(holder.player.stats.passing)) * Math.pow(Math.max(1, c.distance) / 6, 0.8);
+    const sigma = lerp(t.error.max, t.error.min, barFactor(passingBar(holder, t))) * Math.pow(Math.max(1, c.distance) / 6, 0.8);
     const across = norm({ x: -(c.point.y - from.y), y: c.point.x - from.x });
     const error = interceptor ? 0 : rng.gauss() * sigma;
     const to = { x: c.point.x + across.x * error, y: c.point.y + across.y * error, z: c.endZ };
@@ -598,7 +600,7 @@ export class AttackDrill {
         mode: c.aim.mode,
         pressure,
       },
-      { power: shooter.player.stats.power, accuracy: shooter.player.stats.accuracy, energy: 1 },
+      shooterProfile(shooter.player),
       this.goal,
       this.keeper.u,
       rng,
@@ -1067,7 +1069,7 @@ export class AttackDrill {
     let winner: Swimmer | null = null;
     let best = this.t.suelto.recoger;
     for (const s of this.movers) {
-      const d = dist(s.pos, b);
+      const d = dist(s.pos, b) / looseReach(s, this.t);
       if (d < best) {
         best = d;
         winner = s;
@@ -1115,6 +1117,7 @@ export class AttackDrill {
       sigmoid(r.pendiente * (barFactor(defender.player.stats.defense) - barFactor(holder.player.stats.skill))),
     );
     if (holder === this.boya) rate *= 1 + Math.max(0, -this.post);
+    rate *= stealFactor(holder, this.t);
     if (this.rng().chance(rate * DT)) this.steal(defender, holder, events);
   }
 

@@ -261,6 +261,9 @@ export async function startGame(gameHost: HTMLElement, controlsHost: HTMLElement
     benchChange(outId, inId) {
       session?.benchChange?.(outId, inId);
     },
+    benchAuto() {
+      session?.benchAuto?.();
+    },
     callTimeout() {
       session?.callTimeout?.();
     },

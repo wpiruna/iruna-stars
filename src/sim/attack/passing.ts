@@ -84,13 +84,17 @@ const TYPE_KEY: Record<PassType, 'seco' | 'mojado' | 'adelantado' | 'largo'> = {
   long: 'largo',
 };
 
-/** The bar that passes: Pase, or Salida for a keeper (his long pass starts the counter; GDD §10). */
-export function passingBar(passer: Swimmer): number {
-  return passer.keeper ? (passer.player.keeperStats?.rushing ?? passer.player.stats.passing) : passer.player.stats.passing;
+/**
+ * The bar that passes: Pase, or Salida for a keeper (his long pass starts the counter; GDD §10);
+ * a Cerebro passes a little better (GDD §11.4).
+ */
+export function passingBar(passer: Swimmer, t: PassTuning): number {
+  if (passer.keeper) return passer.player.keeperStats?.rushing ?? passer.player.stats.passing;
+  return passer.player.stats.passing + (passer.player.trait === 'brain' ? t.cerebro : 0);
 }
 
 export function passSpeed(passer: Swimmer, type: PassType, t: PassTuning): number {
-  return lerp(t.velocidad.min, t.velocidad.max, barFactor(passingBar(passer))) * t.factor[TYPE_KEY[type]];
+  return lerp(t.velocidad.min, t.velocidad.max, barFactor(passingBar(passer, t))) * t.factor[TYPE_KEY[type]];
 }
 
 function nearestDefender(world: PassWorld, p: Vec2): { defender: Swimmer; distance: number } | null {
@@ -131,9 +135,25 @@ function timeToCover(distance: number, t: PassTuning['defensor']): number {
   return accelerationTime + (distance - accelerationDistance) / t.estirada;
 }
 
+/**
+ * Where a receiver will be when the ball gets there if he keeps swimming as he is (at most
+ * `seconds` ahead): a ball played to where he is now lands behind a man on the move.
+ */
+function aheadOf(from: Vec2, receiver: Swimmer, speed: number, seconds: number): Vec2 {
+  const r = receiver.pos;
+  const v = receiver.vel;
+  if (seconds <= 0 || Math.hypot(v.x, v.y) < 0.05) return r;
+  let point = r;
+  for (let i = 0; i < 3; i++) {
+    const flight = Math.min(seconds, dist(from, point) / speed);
+    point = { x: r.x + v.x * flight, y: r.y + v.y * flight };
+  }
+  return point;
+}
+
 /** Where the ball is sent for each kind of pass. */
 export function receivePoint(world: PassWorld, receiver: Swimmer, type: PassType, speed: number, t: PassTuning): Vec2 {
-  const r = receiver.pos;
+  const r = aheadOf(world.from, receiver, speed, t.adelantoReceptor);
   if (type === 'lead') {
     const drive = world.drives.get(receiver);
     if (drive) {
